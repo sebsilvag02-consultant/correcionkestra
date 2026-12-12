@@ -1,3 +1,7 @@
+# Decisiones de Silver
+
+Las reglas corresponden a los modelos de `dbt/models/silver/`. El [perfil de la corrida](validation.md) registra completitud, coherencia del marcador, integridad de fechas, cobertura y validez sobre los datos materializados.
+
 | Tabla | Campos | Regla Silver | Nota |
 |---|---|---|---|
 | **appearances** | `appearance_id` | `TRIM`; `NOT NULL`; `UNIQUE`. | Clave principal observada. |

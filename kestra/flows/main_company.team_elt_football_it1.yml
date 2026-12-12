@@ -42,7 +42,56 @@ inputs:
       - countries
       - national_teams
 
+  - id: mode
+    type: SELECT
+    values: [refresh, backfill]
+    defaults: refresh
+
+  - id: backfill_start
+    type: DATE
+    required: false
+
+  - id: backfill_end
+    type: DATE
+    required: false
+
+taskDefaults:
+  - type: io.kestra.plugin.jdbc.snowflake.Query
+    values:
+      retry:
+        type: exponential
+        interval: PT10S
+        maxInterval: PT1M
+        maxAttempts: 3
+  - type: io.kestra.plugin.dbt.cli.DbtCLI
+    values:
+      retry:
+        type: constant
+        interval: PT30S
+        maxAttempts: 2
+
+outputs:
+  - id: dataset_objetivo
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["04_dataset_objetivo.csv"] }}'
+  - id: dataset_base
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["05_dataset_base.csv"] }}'
+  - id: diccionario_base
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["05_diccionario_columnas.csv"] }}'
+
 tasks:
+  - id: validate_backfill_range
+    type: io.kestra.plugin.core.flow.If
+    condition: >-
+      {{ inputs.mode == 'backfill' and
+         (inputs.backfill_start is null or inputs.backfill_end is null or
+          inputs.backfill_start > inputs.backfill_end) }}
+    then:
+      - id: invalid_backfill_range
+        type: io.kestra.plugin.core.execution.Fail
+
   # ---------------------------------------------------------------------------
   # Infrastructure
   # ---------------------------------------------------------------------------
@@ -535,7 +584,7 @@ tasks:
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
           CREATE OR REPLACE TABLE
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD
+          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
           LIKE
           {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
 
@@ -548,7 +597,7 @@ tasks:
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
           COPY INTO
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD
+          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
 
           FROM
           @{{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.TRANSFERMARKT_STAGE/{{ execution.id }}/
@@ -569,6 +618,51 @@ tasks:
 
           ON_ERROR = ABORT_STATEMENT
 
+      - id: select_candidate
+        type: io.kestra.plugin.core.output.OutputValues
+        values:
+          kind: >-
+            {%- if inputs.mode == 'backfill' and
+              (taskrun.value == 'games' or taskrun.value == 'appearances' or
+               taskrun.value == 'player_valuations' or taskrun.value == 'game_events' or
+               taskrun.value == 'game_lineups' or taskrun.value == 'transfers') -%}
+            MERGED
+            {%- else -%}
+            LOAD
+            {%- endif -%}
+
+      - id: merge_temporal_range
+        type: io.kestra.plugin.core.flow.If
+        condition: "{{ outputs.select_candidate[taskrun.value].values.kind == 'MERGED' }}"
+        then:
+          - id: prepare_merged_snapshot
+            type: io.kestra.plugin.jdbc.snowflake.Query
+            url: jdbc:snowflake://{{ envs.snowflake_account }}.snowflakecomputing.com
+            username: "{{ envs.snowflake_user }}"
+            password: "{{ envs.snowflake_password }}"
+            role: "{{ envs.snowflake_role }}"
+            warehouse: "{{ envs.snowflake_warehouse }}"
+            sql: |
+              CREATE OR REPLACE TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_MERGED_{{ execution.id }} LIKE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
+
+          - id: replace_date_range
+            type: io.kestra.plugin.jdbc.snowflake.Query
+            url: jdbc:snowflake://{{ envs.snowflake_account }}.snowflakecomputing.com
+            username: "{{ envs.snowflake_user }}"
+            password: "{{ envs.snowflake_password }}"
+            role: "{{ envs.snowflake_role }}"
+            warehouse: "{{ envs.snowflake_warehouse }}"
+            sql: |
+              INSERT OVERWRITE INTO {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_MERGED_{{ execution.id }}
+              SELECT * FROM {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
+              WHERE TRY_TO_DATE({% if taskrun.value == 'transfers' %}transfer_date{% else %}date{% endif %}) IS NULL
+                 OR TRY_TO_DATE({% if taskrun.value == 'transfers' %}transfer_date{% else %}date{% endif %}) < TO_DATE('{{ inputs.backfill_start }}')
+                 OR TRY_TO_DATE({% if taskrun.value == 'transfers' %}transfer_date{% else %}date{% endif %}) > TO_DATE('{{ inputs.backfill_end }}')
+              UNION ALL
+              SELECT * FROM {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
+              WHERE TRY_TO_DATE({% if taskrun.value == 'transfers' %}transfer_date{% else %}date{% endif %})
+                    BETWEEN TO_DATE('{{ inputs.backfill_start }}') AND TO_DATE('{{ inputs.backfill_end }}')
+
       - id: publish_snapshot
         type: io.kestra.plugin.jdbc.snowflake.Query
         url: jdbc:snowflake://{{ envs.snowflake_account }}.snowflakecomputing.com
@@ -577,10 +671,22 @@ tasks:
         role: "{{ envs.snowflake_role }}"
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
-          ALTER TABLE
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
-          SWAP WITH
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD
+          EXECUTE IMMEDIATE $$
+          DECLARE
+            published INTEGER;
+          BEGIN
+            SELECT COUNT(*) INTO :published
+            FROM {{ envs.snowflake_database }}.INFORMATION_SCHEMA.TABLES
+            WHERE TABLE_SCHEMA = UPPER('{{ envs.snowflake_bronze_schema }}')
+              AND TABLE_NAME = UPPER('{{ taskrun.value }}')
+              AND COMMENT = 'refresh {{ execution.id }}';
+            IF (published = 0) THEN
+            ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }}
+                SET COMMENT = 'refresh {{ execution.id }}';
+            ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }} SWAP WITH {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }};
+            END IF;
+          END;
+          $$
 
       - id: drop_old_snapshot
         type: io.kestra.plugin.jdbc.snowflake.Query
@@ -590,8 +696,17 @@ tasks:
         role: "{{ envs.snowflake_role }}"
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
-          DROP TABLE IF EXISTS
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD
+          DROP TABLE IF EXISTS {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }}
+
+      - id: drop_unused_load_table
+        type: io.kestra.plugin.jdbc.snowflake.Query
+        url: jdbc:snowflake://{{ envs.snowflake_account }}.snowflakecomputing.com
+        username: "{{ envs.snowflake_user }}"
+        password: "{{ envs.snowflake_password }}"
+        role: "{{ envs.snowflake_role }}"
+        warehouse: "{{ envs.snowflake_warehouse }}"
+        sql: |
+          DROP TABLE IF EXISTS {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
 
       - id: remove_staged_file
         type: io.kestra.plugin.jdbc.snowflake.Query
@@ -601,16 +716,11 @@ tasks:
         role: "{{ envs.snowflake_role }}"
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
-          REMOVE
-          @{{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.TRANSFERMARKT_STAGE/{{ execution.id }}/{{ taskrun.value }}.csv.gz
-      
+          REMOVE @{{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.TRANSFERMARKT_STAGE/{{ execution.id }}/{{ taskrun.value }}.csv.gz
+
       - id: delete_download
         type: io.kestra.plugin.core.storage.Delete
         uri: "{{ outputs.extract[taskrun.value].uri }}"
-
-  # ---------------------------------------------------------------------------
-  # Silver transformations and tests
-  # ---------------------------------------------------------------------------
 
   - id: dbt_build_silver
     type: io.kestra.plugin.dbt.cli.DbtCLI
@@ -681,34 +791,19 @@ tasks:
 
   - id: spark_build_obt
     type: io.kestra.plugin.scripts.shell.Commands
-
+    description: Publish the valuation base and the Gold inputs needed by local feature engineering.
     taskRunner:
       type: io.kestra.plugin.core.runner.Process
-
+    retry:
+      type: constant
+      interval: PT30S
+      maxAttempts: 2
+    outputFiles:
+      - 04_dataset_objetivo.csv
+      - 05_dataset_base.csv
+      - 05_diccionario_columnas.csv
     commands:
-      - |
-        set -eu
-
-        export JAVA_HOME=/opt/java17
-
-        SPARK_MASTER="${SPARK_MASTER:-local[4]}"
-        SPARK_DRIVER_MEMORY="${SPARK_DRIVER_MEMORY:-2g}"
-
-        echo "[KESTRA] Building GOLD.OBT_FOOTBALL_EVENTS with Spark"
-        echo "[KESTRA] Spark master: ${SPARK_MASTER}"
-        echo "[KESTRA] Spark driver memory: ${SPARK_DRIVER_MEMORY}"
-
-        spark-submit \
-          --master "${SPARK_MASTER}" \
-          --driver-memory "${SPARK_DRIVER_MEMORY}" \
-          --packages "net.snowflake:spark-snowflake_2.12:3.2.2-spark_3.5,net.snowflake:snowflake-jdbc:4.0.2" \
-          --conf spark.jars.ivy=/tmp/.ivy2 \
-          --conf 'spark.driver.extraJavaOptions=-Daws.java.v1.disableDeprecationAnnouncement=true' \
-          --conf 'spark.executor.extraJavaOptions=-Daws.java.v1.disableDeprecationAnnouncement=true' \
-          --conf spark.default.parallelism=4 \
-          --conf spark.sql.shuffle.partitions=8 \
-          /workspace/project/spark/obt_football_events.py \
-          2>&1
+      - sh /workspace/project/spark/submit-obt.sh
 
 errors:
   - id: log_flow_failure

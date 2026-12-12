@@ -407,37 +407,9 @@ Si se viola esta restricción, el modelo o su test falla.
 
 ---
 
-## 5. Compatibilidad con la OBT final
+## 5. Insumos de la OBT
 
-Spark consumirá las cuatro tablas de hechos y las proyectará a una interfaz temporal común.
-
-| `event_type` en la OBT | Fact Gold de origen | Grain original |
-|---|---|---|
-| `PLAYER_MATCH` | `fact_player_match` | Jugador × partido |
-| `MATCH_ACTION` | `fact_match_event` | Acción registrada en un partido |
-| `TRANSFER` | `fact_transfer` | Transferencia |
-| `VALUATION` | `fact_player_valuation` | Jugador × fecha de valoración |
-
-La OBT tendrá como grain una **observación temporal del dominio**. Los cuatro grains de Gold se conservan y se identifican mediante `event_type`.
-
-Gold todavía no calcula:
-
-```text
-value_change_3m
-value_change_12m
-depreciation_pct_12m
-target_depreciation
-minutes_last_90d
-matches_last_180d
-goals_last_365d
-months_remaining_on_contract
-```
-
-Estas variables pertenecen a Spark y al proceso posterior de *feature engineering*.
-
-`months_remaining_on_contract` se calculará a partir de `dim_player.contract_expiration_date` y la fecha de observación. Para el entrenamiento histórico, solo debe utilizarse cuando la fecha contractual sea válida para ese momento; el valor contractual del snapshot actual no debe proyectarse retrospectivamente.
-
----
+La OBT parte de `fact_player_valuation` y publica una observación por `(player_id, valuation_date)` con valoración inicial positiva. Los partidos, eventos y transferencias conservan su grano en Gold. Spark agrega sus historiales al grano de valoración antes de unirlos. `dim_player` y `dim_competition` aportan el perfil y la clasificación. [Contrato de la OBT](obt_decisions.md)
 
 ## 6. Política de cardinalidad
 

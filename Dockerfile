@@ -34,6 +34,7 @@ ENV SPARK_JAVA_HOME="/opt/java17"
 
 RUN /usr/bin/python3 -m venv /opt/dbt-venv \
     && /opt/dbt-venv/bin/pip install --no-cache-dir \
+        dbt-core==1.12.5 \
         dbt-snowflake==1.12.1 \
     && /opt/dbt-venv/bin/dbt --version \
     && git --version
