@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.18">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>silver_transfermarkt</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="silver_transfermarkt_files/libs/clipboard/clipboard.min.js"></script>
+<script src="silver_transfermarkt_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="silver_transfermarkt_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="silver_transfermarkt_files/libs/quarto-html/popper.min.js"></script>
+<script src="silver_transfermarkt_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="silver_transfermarkt_files/libs/quarto-html/anchor.min.js"></script>
+<link href="silver_transfermarkt_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="silver_transfermarkt_files/libs/quarto-html/quarto-syntax-highlighting-64a204ab8560d761af7679ceaba22944.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="silver_transfermarkt_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="silver_transfermarkt_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="silver_transfermarkt_files/libs/bootstrap/bootstrap-215b371544c282197b31c8aa00ce3677.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent quarto-light">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+
+
+
+<section id="contrato-transfermarkt-de-bronze-a-silver" class="level1">
+<h1>Contrato Transfermarkt de Bronze a Silver</h1>
+<section id="alcance-y-evidencia" class="level2">
+<h2 class="anchored" data-anchor-id="alcance-y-evidencia">Alcance y evidencia</h2>
+<p>Este contrato cubre las fuentes y entidades limpias reutilizables de Silver. No define Gold ni variables del modelo predictivo. Se basa en:</p>
+<ul>
+<li>los 12 assets declarados en <code>config/assets.yml</code>;</li>
+<li>el DDL de <code>src/ingestion/snowflake.py</code> y <code>sql/bronze/objects.sql</code>;</li>
+<li><code>TRANSFERMARKT_INGESTION_FILES</code>, que audita cada versión publicada;</li>
+<li>perfiles de solo lectura y un <code>dbt build</code> real ejecutados el 3 de octubre de 2026 contra un target aislado.</li>
+</ul>
+<p>Bronze, su ingesta y sus vistas <code>*_LATEST</code> no se modifican. dbt consume las tablas <code>*_RAW</code> para poder fijar una versión auditada por fuente. En el snapshot verificado, las 12 fuentes suman 7.497.433 registros.</p>
+</section>
+<section id="forma-física-de-bronze" class="level2">
+<h2 class="anchored" data-anchor-id="forma-física-de-bronze">Forma física de Bronze</h2>
+<p>Cada tabla <code>*_RAW</code> tiene la misma envoltura:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Columna</th>
+<th>Tipo Snowflake</th>
+<th>Significado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>RAW_RECORD</code></td>
+<td><code>VARIANT NOT NULL</code></td>
+<td>Encabezados y valores originales del CSV.</td>
+</tr>
+<tr class="even">
+<td><code>SOURCE_URL</code></td>
+<td><code>VARCHAR NOT NULL</code></td>
+<td>URL del snapshot completo.</td>
+</tr>
+<tr class="odd">
+<td><code>SOURCE_FILE</code></td>
+<td><code>VARCHAR NOT NULL</code></td>
+<td>Archivo capturado.</td>
+</tr>
+<tr class="even">
+<td><code>SOURCE_FILE_SHA256</code></td>
+<td><code>VARCHAR NOT NULL</code></td>
+<td>Identidad de contenido.</td>
+</tr>
+<tr class="odd">
+<td><code>SOURCE_ROW_NUMBER</code></td>
+<td><code>NUMBER NOT NULL</code></td>
+<td>Posición después del encabezado.</td>
+</tr>
+<tr class="even">
+<td><code>INGESTION_RUN_ID</code></td>
+<td><code>VARCHAR NOT NULL</code></td>
+<td>Ejecución que publicó la fila.</td>
+</tr>
+<tr class="odd">
+<td><code>LOADED_AT</code></td>
+<td><code>TIMESTAMP_TZ NOT NULL</code></td>
+<td>Publicación Bronze; no es fecha del evento.</td>
+</tr>
+</tbody>
+</table>
+<p>Staging conserva también <code>source_version</code>, <code>source_captured_at</code>, <code>source_checked_at</code>, <code>bronze_finished_at</code> y <code>manifest_resolved_at</code> provenientes de auditoría, además de <code>RAW_RECORD</code>. Las bases aceptadas agregan <code>silver_processed_at</code>. Un timestamp ausente en auditoría permanece <code>NULL</code>; no se infiere una captura a partir de una fecha de negocio.</p>
+</section>
+<section id="selección-reproducible-de-snapshots" class="level2">
+<h2 class="anchored" data-anchor-id="selección-reproducible-de-snapshots">Selección reproducible de snapshots</h2>
+<p>Las fuentes son snapshots completos y <code>*_RAW</code> acumula versiones distintas. Una ejecución Silver sigue este protocolo:</p>
+<ol type="1">
+<li><code>base_tm__source_manifest</code> selecciona un <code>SUCCESS</code> por asset, ordenado de forma determinista por <code>finished_at</code> y <code>run_id</code>.</li>
+<li>El manifiesto se materializa antes de staging.</li>
+<li>Cada <code>stg_tm__*</code> une su tabla RAW por <code>ingestion_run_id</code> y SHA-256. No lee <code>*_LATEST</code>, no mezcla archivos y no elige la última fila por jugador.</li>
+<li>Cada fuente conserva su propia captura y versión; no se exige que los 12 archivos hayan sido capturados simultáneamente.</li>
+</ol>
+<p>La ingesta actual es append-only, por lo que una nueva publicación Bronze no cambia las filas que ya fijó el manifiesto. Si Bronze cambiara en el futuro a reemplazo físico de tablas, Kestra deberá impedir dicho reemplazo mientras dbt ejecuta; esa coordinación no es necesaria con el contrato actual.</p>
+<section id="manifiesto-explícito" class="level3">
+<h3 class="anchored" data-anchor-id="manifiesto-explícito">Manifiesto explícito</h3>
+<p>La variable dbt <code>transfermarkt_source_manifest</code> acepta un mapa completo de los 12 assets, cada uno con <code>ingestion_run_id</code> y <code>source_file_sha256</code>. Faltantes, campos incompletos o assets desconocidos producen error de compilación. Si una pareja solicitada no existe como <code>SUCCESS</code>, <code>assert_transfermarkt_manifest_complete</code> falla antes de que <code>dbt build</code> continúe con staging.</p>
+<p>Flujo manual:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Resuelve y materializa una selección auditada.</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>docker compose <span class="op">--</span>profile silver run <span class="op">--</span>rm dbt build `</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="op">--</span>target test <span class="op">--</span>select base_tm__source_manifest<span class="op">+</span> <span class="op">--</span>no-version-check</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Emite el mapa reutilizable sin contraseñas.</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>docker compose <span class="op">--</span>profile silver run <span class="op">--</span>rm dbt run-operation `</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  export_transfermarkt_manifest <span class="op">--</span>target test <span class="op">--</span>no-version-check</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># En la ejecución definitiva se pasa el mapa completo exportado.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>docker compose <span class="op">--</span>profile silver run <span class="op">--</span>rm dbt build `</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">--</span>target test <span class="op">--</span>select <span class="op">+</span>tag<span class="op">:</span>silver_stage_2 <span class="op">--</span>no-version-check `</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="op">--</span>vars <span class="st">'{transfermarkt_source_manifest: {players: {ingestion_run_id: ..., source_file_sha256: ...}, ...}}'</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Se debe usar <code>dbt build</code>, no solo <code>dbt run</code>, para que la prueba de completitud proteja el grafo. Los run IDs y checksums son procedencia, no credenciales, pero no se fijan en el repositorio porque cambian con cada captura.</p>
+</section>
+</section>
+<section id="inventario-y-granularidad-observada" class="level2">
+<h2 class="anchored" data-anchor-id="inventario-y-granularidad-observada">Inventario y granularidad observada</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 40%">
+<col style="width: 30%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Source RAW / staging / base</th>
+<th style="text-align: right;">Filas verificadas</th>
+<th>Granularidad y clave</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>PLAYERS_RAW</code> / <code>stg_tm__players</code> / <code>base_tm__players</code></td>
+<td style="text-align: right;">50.149</td>
+<td>una por <code>player_id</code>; <code>not_null</code> y <code>unique</code> pasan</td>
+</tr>
+<tr class="even">
+<td><code>PLAYER_VALUATIONS_RAW</code> / <code>stg_tm__player_valuations</code> / <code>base_tm__player_valuations</code></td>
+<td style="text-align: right;">656.301</td>
+<td>historial completo por (<code>player_id</code>, <code>valuation_date</code>); clave validada</td>
+</tr>
+<tr class="odd">
+<td><code>NATIONAL_TEAMS_RAW</code> / <code>stg_tm__national_teams</code> / <code>base_tm__national_teams</code></td>
+<td style="text-align: right;">124</td>
+<td>una por <code>national_team_id</code>; clave validada</td>
+</tr>
+<tr class="even">
+<td><code>COUNTRIES_RAW</code> / <code>stg_tm__countries</code> / <code>base_tm__countries</code></td>
+<td style="text-align: right;">124</td>
+<td>una por <code>country_id</code>; clave validada</td>
+</tr>
+<tr class="odd">
+<td><code>GAMES_RAW</code> / <code>stg_tm__games</code> / <code>base_tm__games</code></td>
+<td style="text-align: right;">88.958</td>
+<td>una por <code>game_id</code>; clave validada</td>
+</tr>
+<tr class="even">
+<td><code>COMPETITIONS_RAW</code> / <code>stg_tm__competitions</code> / <code>base_tm__competitions</code></td>
+<td style="text-align: right;">65</td>
+<td>una por <code>competition_id</code>; clave alfanumérica validada</td>
+</tr>
+<tr class="odd">
+<td><code>CLUBS_RAW</code> / <code>stg_tm__clubs</code> / <code>base_tm__clubs</code></td>
+<td style="text-align: right;">796</td>
+<td>una por <code>club_id</code>; clave validada</td>
+</tr>
+<tr class="even">
+<td><code>APPEARANCES_RAW</code> / <code>stg_tm__appearances</code> / <code>base_tm__appearances</code></td>
+<td style="text-align: right;">1.894.350</td>
+<td>una por <code>appearance_id</code>; clave validada</td>
+</tr>
+<tr class="odd">
+<td><code>CLUB_GAMES_RAW</code> / <code>stg_tm__club_games</code> / <code>base_tm__club_games</code></td>
+<td style="text-align: right;">177.916</td>
+<td>una perspectiva por (<code>game_id</code>, <code>club_id</code>); clave validada</td>
+</tr>
+<tr class="even">
+<td><code>TRANSFERS_RAW</code> / <code>stg_tm__transfers</code> / <code>base_tm__transfers</code></td>
+<td style="text-align: right;">175.165</td>
+<td>evento fuente sin <code>transfer_id</code>; no se inventa clave</td>
+</tr>
+<tr class="odd">
+<td><code>GAME_EVENTS_RAW</code> / <code>stg_tm__game_events</code> / <code>base_tm__game_events</code></td>
+<td style="text-align: right;">1.274.469</td>
+<td>una por <code>game_event_id</code>; clave validada</td>
+</tr>
+<tr class="even">
+<td><code>GAME_LINEUPS_RAW</code> / <code>stg_tm__game_lineups</code> / <code>base_tm__game_lineups</code></td>
+<td style="text-align: right;">3.179.016</td>
+<td>una por el campo fuente <code>game_lineups_id</code>, renombrado <code>game_lineup_id</code>; clave validada</td>
+</tr>
+</tbody>
+</table>
+<p>Las primeras nueve fuentes son dependencias de los cuatro productos Silver finales. <code>transfers</code>, <code>game_events</code> y <code>game_lineups</code> ya estaban ingeridas y reciben el mismo patrón de staging, clasificación, base y calidad.</p>
+<p>Los encabezados fuente observados permanecen documentados en <code>RAW_RECORD</code>:</p>
+<ul>
+<li><code>players</code>: <code>player_id</code>, <code>first_name</code>, <code>last_name</code>, <code>name</code>, <code>last_season</code>, <code>current_club_id</code>, <code>player_code</code>, <code>country_of_birth</code>, <code>city_of_birth</code>, <code>country_of_citizenship</code>, <code>date_of_birth</code>, <code>sub_position</code>, <code>position</code>, <code>foot</code>, <code>height_in_cm</code>, <code>contract_expiration_date</code>, <code>agent_name</code>, <code>image_url</code>, <code>international_caps</code>, <code>international_goals</code>, <code>current_national_team_id</code>, <code>url</code>, <code>current_club_domestic_competition_id</code>, <code>current_club_name</code>, <code>market_value_in_eur</code>, <code>highest_market_value_in_eur</code>.</li>
+<li><code>player_valuations</code>: <code>player_id</code>, <code>date</code>, <code>market_value_in_eur</code>, <code>current_club_name</code>, <code>current_club_id</code>, <code>player_club_domestic_competition_id</code>.</li>
+<li><code>national_teams</code>: <code>national_team_id</code>, <code>name</code>, <code>team_code</code>, <code>country_id</code>, <code>country_name</code>, <code>country_code</code>, <code>confederation</code>, <code>team_image_url</code>, <code>squad_size</code>, <code>average_age</code>, <code>foreigners_number</code>, <code>foreigners_percentage</code>, <code>total_market_value</code>, <code>coach_name</code>, <code>fifa_ranking</code>, <code>last_season</code>, <code>url</code>.</li>
+<li><code>countries</code>: <code>country_id</code>, <code>country_name</code>, <code>country_code</code>, <code>confederation</code>, <code>total_clubs</code>, <code>total_players</code>, <code>average_age</code>, <code>url</code>.</li>
+<li><code>games</code>: <code>game_id</code>, <code>competition_id</code>, <code>season</code>, <code>round</code>, <code>date</code>, <code>home_club_id</code>, <code>away_club_id</code>, goles, posiciones, managers, <code>stadium</code>, <code>attendance</code>, <code>referee</code>, <code>url</code>, formaciones, nombres, <code>aggregate</code> y <code>competition_type</code>.</li>
+<li><code>competitions</code>: <code>competition_id</code>, <code>competition_code</code>, <code>name</code>, <code>sub_type</code>, <code>type</code>, <code>country_id</code>, <code>country_name</code>, <code>domestic_league_code</code>, <code>confederation</code>, <code>total_clubs</code>, <code>url</code>.</li>
+<li><code>clubs</code>: <code>club_id</code>, <code>club_code</code>, <code>name</code>, <code>domestic_competition_id</code>, <code>total_market_value</code>, tamaño/edad/extranjeros, estadio, <code>net_transfer_record</code>, <code>coach_name</code>, <code>last_season</code>, <code>filename</code>, <code>url</code>.</li>
+<li><code>appearances</code>: <code>appearance_id</code>, <code>game_id</code>, <code>player_id</code>, ambos club IDs, <code>date</code>, <code>player_name</code>, <code>competition_id</code>, tarjetas, goles, asistencias y <code>minutes_played</code>.</li>
+<li><code>club_games</code>: <code>game_id</code>, <code>club_id</code>, goles/posición/manager propios y del rival, <code>hosting</code>, <code>is_win</code>.</li>
+<li><code>transfers</code>: <code>player_id</code>, <code>transfer_date</code>, <code>transfer_season</code>, club IDs y nombres, <code>transfer_fee</code>, <code>market_value_in_eur</code>, <code>player_name</code>.</li>
+<li><code>game_events</code>: <code>game_event_id</code>, <code>date</code>, <code>game_id</code>, <code>minute</code>, <code>type</code>, club, jugador, descripción, <code>player_in_id</code>, <code>player_assist_id</code>.</li>
+<li><code>game_lineups</code>: <code>game_lineups_id</code>, <code>date</code>, <code>game_id</code>, <code>player_id</code>, <code>club_id</code>, <code>player_name</code>, <code>type</code>, <code>position</code>, <code>number</code>, <code>team_captain</code>.</li>
+</ul>
+</section>
+<section id="normalización-y-unidades" class="level2">
+<h2 class="anchored" data-anchor-id="normalización-y-unidades">Normalización y unidades</h2>
+<p>Staging se limita a nombres, tipos y formatos:</p>
+<ul>
+<li><code>trim</code> y cadena vacía a <code>NULL</code>; texto categórico en minúsculas y códigos en mayúsculas cuando corresponde;</li>
+<li>identificadores numéricos y conteos como <code>NUMBER(38,0)</code>; IDs realmente alfanuméricos permanecen <code>VARCHAR</code>;</li>
+<li>fechas con <code>TRY_TO_DATE</code>, decimales con <code>TRY_TO_DECIMAL</code> y booleanos observados <code>0/1</code> con conversión explícita;</li>
+<li>valores desconocidos permanecen <code>NULL</code>. En <code>game_events</code>, el valor observado <code>minute=-1</code> aparece en 17.575 filas y se normaliza a <code>NULL</code>, conservando <code>-1</code> en <code>RAW_RECORD</code>; cualquier otro minuto negativo sigue siendo inválido;</li>
+<li>seeds versionados normalizan los valores observados de posición, tipo de evento y tipo de alineación. Un valor nuevo conserva su texto normalizado y no se reasigna arbitrariamente.</li>
+</ul>
+<p>Los campos <code>*_in_eur</code>, <code>transfer_fee</code> y <code>total_market_value</code> ya están en euros enteros en la fuente, no en miles. Se materializan como <code>NUMBER(38,2)</code>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 36%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Campo perfilado</th>
+<th style="text-align: right;">Cobertura no vacía</th>
+<th style="text-align: right;">Rango observado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>player_valuations.market_value_in_eur</code></td>
+<td style="text-align: right;">656.301 / 656.301</td>
+<td style="text-align: right;">0 a 200.000.000 EUR</td>
+</tr>
+<tr class="even">
+<td><code>players.market_value_in_eur</code> y máximo histórico</td>
+<td style="text-align: right;">41.528 / 50.149</td>
+<td style="text-align: right;">10.000 a 200.000.000 EUR</td>
+</tr>
+<tr class="odd">
+<td><code>national_teams.total_market_value</code></td>
+<td style="text-align: right;">120 / 124</td>
+<td style="text-align: right;">350.000 a 947.000.000 EUR</td>
+</tr>
+<tr class="even">
+<td><code>transfers.market_value_in_eur</code></td>
+<td style="text-align: right;">107.005 / 175.165</td>
+<td style="text-align: right;">10.000 a 180.000.000 EUR</td>
+</tr>
+<tr class="odd">
+<td><code>transfers.transfer_fee</code></td>
+<td style="text-align: right;">113.639 / 175.165</td>
+<td style="text-align: right;">0 a 222.000.000 EUR</td>
+</tr>
+<tr class="even">
+<td><code>clubs.total_market_value</code></td>
+<td style="text-align: right;">0 / 796</td>
+<td style="text-align: right;">no informado; queda <code>NULL</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>clubs.net_transfer_record</code> sí es texto formateado (<code>+-0</code>, <code>+€500k</code>, <code>+€2.50m</code>, <code>€-2.00m</code>). Su parser aplica sufijos <code>k</code>, <code>m</code> y <code>bn</code>; el resultado firmado es EUR. Un saldo negativo es válido. Ningún importe ausente se sustituye por cero; cero se conserva solo cuando la fuente lo informa.</p>
+</section>
+<section id="aceptación-duplicados-y-quarantine" class="level2">
+<h2 class="anchored" data-anchor-id="aceptación-duplicados-y-quarantine">Aceptación, duplicados y quarantine</h2>
+<p>Cada <code>int_tm__*_classified</code> calcula SHA-256 del objeto fuente completo y una clave de negocio cuando existe:</p>
+<ul>
+<li>filas lógicamente idénticas dentro del snapshot se colapsan de forma determinista por <code>source_row_number</code>;</li>
+<li>si una clave tiene contenidos distintos, todos sus representantes se rechazan con <code>conflicting_duplicate_key</code>; no se elige un ganador;</li>
+<li><code>player_valuations</code> conserva todas las fechas y solo deduplica su clave completa; nunca selecciona la última valoración por jugador;</li>
+<li><code>transfers</code> usa el fingerprint para duplicados idénticos porque la fuente no ofrece una clave de evento demostrable.</li>
+</ul>
+<p>Son críticos las claves y fechas de negocio requeridas para el grain, y los nombres de las dimensiones principales. También se rechazan conversiones fallidas cuando el original no estaba vacío, fechas de nacimiento futuras, alturas no positivas, porcentajes fuera de 0-100, conteos/marcadores/minutos negativos, clubes enfrentados consigo mismos e importes negativos. La única excepción monetaria es el saldo neto de transferencias firmado. La ausencia de campos opcionales (agente, manager, club de una transferencia, importes no informados, etc.) no invalida la fila.</p>
+<p><code>base_tm__quarantine</code> guarda una fila por representante rechazado con clave, fingerprint, <code>RAW_RECORD</code>, lista de motivos y procedencia completa. Varios motivos permanecen en un solo array y no multiplican el conteo. La tabla <code>base_tm__reconciliation</code> exige por fuente:</p>
+<pre class="text"><code>input_rows = accepted_rows + identical_duplicate_rows + rejected_rows</code></pre>
+<p>Fixtures aislados cubren snapshots viejo/nuevo/fallido, duplicado idéntico, duplicado conflictivo, clave nula con varios motivos e importe negativo. No se alteró Bronze para probarlos.</p>
+</section>
+<section id="pruebas-y-cobertura-observada" class="level2">
+<h2 class="anchored" data-anchor-id="pruebas-y-cobertura-observada">Pruebas y cobertura observada</h2>
+<p>Las claves, tipos, unicidad, relaciones y reconciliación se ejecutan con el tag <code>silver_stage_2</code>. Claves/grains, conversiones requeridas, completitud del manifiesto y reconciliación son errores. Relaciones entre snapshots son advertencias porque las dimensiones actuales no cubren todo el histórico:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Relación</th>
+<th style="text-align: right;">Filas sin dimensión</th>
+<th>Severidad</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>games.home_club_id -&gt; clubs.club_id</code></td>
+<td style="text-align: right;">12.818</td>
+<td>warn</td>
+</tr>
+<tr class="even">
+<td><code>games.away_club_id -&gt; clubs.club_id</code></td>
+<td style="text-align: right;">11.242</td>
+<td>warn</td>
+</tr>
+<tr class="odd">
+<td><code>games.competition_id -&gt; competitions.competition_id</code></td>
+<td style="text-align: right;">1.214</td>
+<td>warn</td>
+</tr>
+<tr class="even">
+<td><code>appearances.player_id -&gt; players.player_id</code></td>
+<td style="text-align: right;">2</td>
+<td>warn</td>
+</tr>
+<tr class="odd">
+<td><code>players.current_club_id -&gt; clubs.club_id</code></td>
+<td style="text-align: right;">2.986</td>
+<td>warn</td>
+</tr>
+</tbody>
+</table>
+<p>Las demás relaciones probadas pasaron. El build final con manifiesto fijo reconcilió 7.497.433 aceptados, 0 duplicados idénticos y 0 rechazos en el snapshot actual; quarantine quedó vacía. Esto describe solo las versiones probadas, no garantiza que capturas futuras carezcan de rechazos.</p>
+</section>
+<section id="configuración-schemas-y-seguridad" class="level2">
+<h2 class="anchored" data-anchor-id="configuración-schemas-y-seguridad">Configuración, schemas y seguridad</h2>
+<p>dbt reutiliza <code>SNOWFLAKE_ACCOUNT</code>, <code>SNOWFLAKE_USER</code>, <code>SNOWFLAKE_PASSWORD</code>, <code>SNOWFLAKE_ROLE</code>, <code>SNOWFLAKE_WAREHOUSE</code>, <code>SNOWFLAKE_DATABASE</code> y <code>SNOWFLAKE_BRONZE_SCHEMA</code>. Agrega solo schemas/targets Silver:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Target</th>
+<th>Staging (<code>view</code>)</th>
+<th>Silver (<code>table</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>dev</code></td>
+<td><code>&lt;DBT_DEV_SCHEMA&gt;_STAGING</code></td>
+<td><code>&lt;DBT_DEV_SCHEMA&gt;_SILVER</code></td>
+</tr>
+<tr class="even">
+<td><code>test</code></td>
+<td><code>&lt;DBT_TEST_SCHEMA&gt;_STAGING</code></td>
+<td><code>&lt;DBT_TEST_SCHEMA&gt;_SILVER</code></td>
+</tr>
+<tr class="odd">
+<td><code>prod</code></td>
+<td><code>SNOWFLAKE_STAGING_SCHEMA</code> exacto</td>
+<td><code>SNOWFLAKE_SILVER_SCHEMA</code> exacto</td>
+</tr>
+</tbody>
+</table>
+<p>El target validado fue <code>DBT_TEST_STAGING</code> / <code>DBT_TEST_SILVER</code>; no se escribió en los schemas productivos. Staging son vistas, las bases/control/calidad son tablas y los clasificadores son <code>ephemeral</code>. El tag <code>silver_stage_2</code> incluye dependencias, seeds y pruebas; <code>transfermarkt_aliases</code> permite seleccionar los seeds por separado.</p>
+<p>La autenticación sigue siendo password con <code>authenticator: snowflake</code>. El contenedor dbt no lee ni monta claves privadas, <code>.p8</code> ni passphrases. <code>.env</code> no fue modificado y sus valores no se registran.</p>
+</section>
+<section id="contrato-de-salida-silver" class="level2">
+<h2 class="anchored" data-anchor-id="contrato-de-salida-silver">Contrato de salida Silver</h2>
+<ul>
+<li><code>silver_players_current</code>: una fila por <code>player_id</code> (implementado en etapa 3; consulte <code>docs/silver_players_current.md</code>).</li>
+<li><code>silver_games_enriched</code>: una fila por <code>game_id</code> (implementado en etapa 4; consulte <code>docs/silver_games_enriched.md</code>).</li>
+<li><code>silver_player_match</code>: una fila por <code>appearance_id</code> (implementado en etapa 5; consulte <code>docs/silver_player_match.md</code>).</li>
+<li><code>silver_player_valuations_enriched</code>: una fila por (<code>player_id</code>, <code>valuation_date</code>) (implementado en etapa 6; consulte <code>docs/silver_player_valuations_enriched.md</code>).</li>
+</ul>
+<p>Las cuatro tablas finales Silver están implementadas y validadas conjuntamente. Su contrato detallado vive en <code>docs/silver_contract.md</code>. Gold y el modelo predictivo siguen fuera del alcance de esta entrega.</p>
+</section>
+<section id="grafo-final-y-límites-temporales" class="level2">
+<h2 class="anchored" data-anchor-id="grafo-final-y-límites-temporales">Grafo final y límites temporales</h2>
+<pre class="mermaid"><code>flowchart LR
+    A[Bronze RAW + auditoría SUCCESS] --&gt; M[manifiesto fijo por fuente]
+    M --&gt; S[stg_tm__*: vistas tipadas]
+    S --&gt; C[int_tm__*: clasificación ephemeral]
+    C --&gt; B[base_tm__*: tablas limpias]
+    C --&gt; Q[quarantine + reconciliación]
+    B --&gt; P[silver_players_current]
+    B --&gt; G[silver_games_enriched]
+    G --&gt; PM[silver_player_match]
+    B --&gt; PM
+    P --&gt; V[silver_player_valuations_enriched]
+    B --&gt; V
+    AL[seeds de alias observados] --&gt; P</code></pre>
+<ul>
+<li><code>silver_players_current</code> conserva una fila por <code>player_id</code>, incluso sin club, selección o país resuelto. Nacimiento, ciudadanía y país de selección son roles distintos; los IDs Transfermarkt no se tratan como ISO. La fuente observada contiene ciudadanía escalar, por lo que no se creó un puente que expandiera el grain. Un test detiene futuros valores múltiples hasta que se modele <code>silver_player_citizenships</code> explícitamente.</li>
+<li><code>silver_games_enriched</code> conserva una fila por <code>game_id</code>; competición, local y visitante se resuelven con <code>LEFT JOIN</code>. Los nombres <code>*_at_game</code> proceden del partido y los atributos <code>*_current_snapshot</code> del catálogo actual.</li>
+<li><code>silver_player_match</code> conserva una fila por <code>appearance_id</code> y relaciona <code>club_games</code> por (<code>game_id</code>, <code>player_club_id</code>). <code>player_current_club_id</code> no reemplaza al club representado en el partido.</li>
+<li><code>silver_player_valuations_enriched</code> conserva todo el historial por (<code>player_id</code>, <code>valuation_date</code>). <code>historical_market_value_eur</code> está en EUR y se distingue de los atributos <code>*_snapshot</code>; no se usa el contexto actual como hecho conocido en la fecha de valoración.</li>
+</ul>
+<p>Todos los enriquecimientos opcionales son <code>LEFT JOIN</code>: un catálogo incompleto produce un estado <code>not_found</code>, no elimina el hecho. Los alias de países son solo variantes observadas versionadas; no hay matching difuso. La fecha del evento, la captura Bronze y <code>silver_processed_at</code> permanecen separadas.</p>
+</section>
+<section id="verificación-integral-reproducible" class="level2">
+<h2 class="anchored" data-anchor-id="verificación-integral-reproducible">Verificación integral reproducible</h2>
+<p>La prueba singular <code>assert_silver_delivery_contract</code> reconcilia en un solo nodo los cuatro conteos finales contra sus bases y comprueba sus grains. El comando de solo lectura siguiente calcula huellas independientes del orden y excluye timestamps/IDs/checksums/versiones de procesamiento y lineage (<code>*_processed_at</code>, <code>manifest_resolved_at</code>, <code>*_source_version*</code>, <code>*_source_captured_at</code> y <code>*_bronze_ingestion_run_id</code>):</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode powershell code-with-copy"><code class="sourceCode powershell"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>docker compose exec <span class="op">-</span>T kestra <span class="op">/</span>opt<span class="op">/</span>transfermarkt<span class="op">/.</span><span class="fu">venv</span><span class="op">/</span>bin<span class="op">/</span>python `</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="op">-</span>m ingestion<span class="op">.</span><span class="fu">silver</span> verify <span class="op">--</span>target test</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>La verificación también informa cobertura de joins por rol, balance de los 12 assets, quarantine, rango/suma de EUR y multiplicidad del historial. Se usa para comparar antes/después de una repetición o <code>force</code>; los timestamps de procesamiento pueden cambiar, pero las claves, conteos y huellas de negocio no.</p>
+<p>El backfill Silver no acepta una fecha como sustituto de historia. Requiere un manifiesto completo de runs/checksums realmente conservados en RAW. Cuando la auditoría Bronze legada no aporta <code>source_version</code> o <code>source_captured_at</code>, esos campos permanecen <code>NULL</code>; no se derivan de fechas de partidos ni de la fecha de ejecución.</p>
+</section>
+</section>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
