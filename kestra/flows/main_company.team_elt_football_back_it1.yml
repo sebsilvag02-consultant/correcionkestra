@@ -68,6 +68,12 @@ outputs:
   - id: diccionario_base
     type: FILE
     value: "{{ outputs.run_backfill.outputs.diccionario_base }}"
+  - id: dataset_base_pset3
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.dataset_base_pset3 }}"
+  - id: diccionario_base_pset3
+    type: FILE
+    value: "{{ outputs.run_backfill.outputs.diccionario_base_pset3 }}"
 
 errors:
   - id: log_backfill_failure

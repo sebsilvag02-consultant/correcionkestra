@@ -1,0 +1,74 @@
+execution,dimension,relation_name,check_name,affected,denominator
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.appearances,llave obligatoria ausente,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.club_games,llave obligatoria ausente,0,177916
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.clubs,llave obligatoria ausente,0,796
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.competitions,llave obligatoria ausente,0,65
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.countries,llave obligatoria ausente,0,124
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.game_events,llave obligatoria ausente,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.game_lineups,llave obligatoria ausente,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.games,llave obligatoria ausente,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.national_teams,llave obligatoria ausente,0,124
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.player_valuations,llave obligatoria ausente,0,656301
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.players,llave obligatoria ausente,0,50149
+4nhCxukh3NZ6ZdziQiNPq0,completitud,bronze.transfers,llave obligatoria ausente,0,175165
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.appearances,llave obligatoria ausente,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.appearances,minutes_played ausente,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.club_games,is_win ausente,0,177916
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.club_games,llave obligatoria ausente,0,177916
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.clubs,llave obligatoria ausente,0,796
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.clubs,total_market_value ausente,796,796
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.competitions,country_name ausente,12,65
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.competitions,llave obligatoria ausente,0,65
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.countries,country_code ausente,0,124
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.countries,llave obligatoria ausente,0,124
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.game_events,llave obligatoria ausente,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.game_events,player_id ausente,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.game_lineups,llave obligatoria ausente,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.game_lineups,team_captain ausente,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.games,attendance ausente,10803,88958
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.games,llave obligatoria ausente,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.national_teams,last_season ausente,0,123
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.national_teams,llave obligatoria ausente,0,123
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.player_valuations,current_club_id ausente,0,656295
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.player_valuations,llave obligatoria ausente,0,656295
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.players,date_of_birth ausente,49,50148
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.players,llave obligatoria ausente,0,50148
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.transfers,llave obligatoria ausente,0,175157
+4nhCxukh3NZ6ZdziQiNPq0,completitud,silver.transfers,transfer_fee ausente,61524,175157
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,gold.fact_player_match,competición fuera de la dimensión,14200,1893351
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.appearances,fecha distinta del partido,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.appearances,fila sin linaje Bronze único,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.appearances,fila sin partido de referencia,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.appearances,filas con clave natural repetida,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.club_games,filas con clave natural repetida,0,177916
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.clubs,filas con clave natural repetida,0,796
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.competitions,filas con clave natural repetida,0,65
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.countries,filas con clave natural repetida,0,124
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_events,fecha distinta del partido,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_events,fila sin partido de referencia,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_events,filas con clave natural repetida,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_lineups,fecha distinta del partido,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_lineups,fila sin partido de referencia,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.game_lineups,filas con clave natural repetida,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.games,fila sin linaje Bronze único,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.games,filas con clave natural repetida,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.national_teams,filas con clave natural repetida,0,123
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.player_valuations,fila sin linaje Bronze único,0,656295
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.player_valuations,filas con clave natural repetida,0,656295
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.players,filas con clave natural repetida,0,50148
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.transfers,fila sin linaje Bronze único,0,175157
+4nhCxukh3NZ6ZdziQiNPq0,consistencia,silver.transfers,filas con clave natural repetida,0,175157
+4nhCxukh3NZ6ZdziQiNPq0,precision,silver.appearances,minutes_played distinto de Bronze,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,precision,silver.club_games,victoria distinta del marcador,0,177916
+4nhCxukh3NZ6ZdziQiNPq0,precision,silver.games,date distinto de Bronze,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,precision,silver.player_valuations,market_value_in_eur distinto de Bronze,0,656295
+4nhCxukh3NZ6ZdziQiNPq0,precision,silver.transfers,transfer_fee distinto de Bronze,0,113633
+4nhCxukh3NZ6ZdziQiNPq0,validez,bronze.games,fecha informada imposible de convertir,0,88958
+4nhCxukh3NZ6ZdziQiNPq0,validez,bronze.player_valuations,importe informado imposible de convertir,0,656301
+4nhCxukh3NZ6ZdziQiNPq0,validez,gold.dim_player,altura fuera de 140 a 220 cm,13,45746
+4nhCxukh3NZ6ZdziQiNPq0,validez,gold.fact_player_valuation,valoración igual a cero,1,655695
+4nhCxukh3NZ6ZdziQiNPq0,validez,silver.appearances,minutos o estadísticas negativas,0,1894350
+4nhCxukh3NZ6ZdziQiNPq0,validez,silver.game_events,minuto centinela −1,17575,1274469
+4nhCxukh3NZ6ZdziQiNPq0,validez,silver.game_events,minuto menor que −1,0,1274469
+4nhCxukh3NZ6ZdziQiNPq0,validez,silver.game_lineups,tipo fuera del dominio,0,3179016
+4nhCxukh3NZ6ZdziQiNPq0,validez,silver.transfers,fee de transferencia negativo,0,113633

@@ -5,6 +5,7 @@ import csv
 import os
 import tempfile
 from bisect import bisect_left, insort
+from contextlib import ExitStack
 from itertools import groupby
 from pathlib import Path
 
@@ -505,23 +506,34 @@ def build(spark, gold_dir, connection):
         "LIGA_CUBIERTA_DIM": F.coalesce(F.col("LIGA_CUBIERTA_DIM"), F.lit(0)),
         "CLUB_CUBIERTO_DIM": F.coalesce(F.col("CLUB_CUBIERTO_DIM"), F.lit(0)),
     })
+    check_count(result.select(*KEY).distinct(), summary.eligible, "05 unique player/date keys")
     return target, result
 
 
-def export(frame, path):
+def export(frame, path, projection=None):
     # The driver owns Kestra's working directory. Stream the worker partitions to it.
     partitions = int(frame.sparkSession.conf.get("spark.sql.shuffle.partitions"))
     ordered = frame.repartitionByRange(partitions, *KEY).sortWithinPartitions(*KEY)
+    selections = [(path, len(frame.columns))]
+    if projection:
+        selections.append(projection)
     with tempfile.TemporaryDirectory(prefix=".spark-", dir=path.parent) as staging:
-        temporary = Path(staging) / path.name
-        with temporary.open("w", encoding="utf-8", newline="") as file:
-            writer = csv.writer(file, lineterminator="\n")
-            writer.writerow(frame.columns)
-            writer.writerows(ordered.toLocalIterator())
-        temporary.replace(path)
+        with ExitStack() as files:
+            writers = []
+            for destination, width in selections:
+                temporary = Path(staging) / destination.name
+                file = files.enter_context(temporary.open("w", encoding="utf-8", newline=""))
+                writer = csv.writer(file, lineterminator="\n")
+                writer.writerow(frame.columns[:width])
+                writers.append((writer, width))
+            for row in ordered.toLocalIterator():
+                for writer, width in writers:
+                    writer.writerow(row[:width])
+        for destination, _ in selections:
+            (Path(staging) / destination.name).replace(destination)
 
 
-def export_dictionary(frame, catalog, path):
+def export_dictionary(frame, catalog, path, projection):
     multiline = F.lit(False)
     for field in frame.schema:
         if isinstance(field.dataType, T.StringType):
@@ -530,18 +542,22 @@ def export_dictionary(frame, catalog, path):
                       *[F.count(name).alias(name) for name in frame.columns]).first()
     if audit["_MULTILINE"]:
         raise ValueError("The PSet 3 reader requires one physical CSV line per observation")
-    staging = path.with_suffix(".tmp")
-    with staging.open("w", encoding="utf-8", newline="") as file:
-        fields = ["bloque", "fuente", "columna", "descripcion", "dtype", "n", "nulos", "nulos_pct",
-                  "disponibilidad", "regla_nulos", "uso", "entrada_07"]
-        writer = csv.DictWriter(file, fields, lineterminator="\n")
-        writer.writeheader()
-        for field in frame.schema:
-            count = audit["_ROWS"]
-            nulls = count - audit[field.name]
-            writer.writerow(dict(catalog[field.name], dtype=field.dataType.simpleString(), n=count,
-                                 nulos=nulls, nulos_pct=100 * nulls / count))
-    staging.replace(path)
+    rows = []
+    count = audit["_ROWS"]
+    for field in frame.schema:
+        nulls = count - audit[field.name]
+        rows.append(dict(catalog[field.name], dtype=field.dataType.simpleString(), n=count,
+                         nulos=nulls, nulos_pct=100 * nulls / count))
+    original_fields = ["bloque", "fuente", "columna", "descripcion", "dtype", "n", "nulos", "nulos_pct"]
+    fields = [*original_fields, "disponibilidad", "regla_nulos", "uso", "entrada_07"]
+    legacy_path, legacy_width = projection
+    for destination, headers, records in ((path, fields, rows), (legacy_path, original_fields, rows[:legacy_width])):
+        staging = destination.with_suffix(".tmp")
+        with staging.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, headers, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(records)
+        staging.replace(destination)
 
 
 def main():
@@ -558,10 +574,11 @@ def main():
         connection = None
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    catalog = {}
-    for name in ("05_catalogo_columnas.csv", "05_insumos_ml.csv"):
-        with Path(__file__).with_name(name).open(encoding="utf-8-sig", newline="") as file:
-            catalog.update({row["columna"]: row for row in csv.DictReader(file)})
+    with Path(__file__).with_name("05_catalogo_columnas.csv").open(encoding="utf-8-sig", newline="") as file:
+        catalog = {row["columna"]: row for row in csv.DictReader(file)}
+    legacy_width = len(catalog)
+    with Path(__file__).with_name("05_insumos_ml.csv").open(encoding="utf-8-sig", newline="") as file:
+        catalog.update({row["columna"]: row for row in csv.DictReader(file)})
     spark = (SparkSession.builder.appName("Transfermarkt player valuation OBT")
              .config("spark.sql.maxPlanStringLength", "20000").getOrCreate())
     spark.sparkContext.setLogLevel("WARN")
@@ -570,9 +587,11 @@ def main():
         if len(base.columns) != len(catalog) or set(base.columns) != set(catalog) or list(catalog)[:14] != STAGE_04:
             raise ValueError(f"OBT columns differ from the published catalog: {base.columns}")
         base = base.select(*catalog)
-        export_dictionary(base, catalog, args.output_dir / "05_diccionario_columnas.csv")
+        export_dictionary(base, catalog, args.output_dir / "05_diccionario_columnas.csv",
+                          (args.output_dir / "05_diccionario_columnas_pset3.csv", legacy_width))
         export(target, args.output_dir / "04_dataset_objetivo.csv")
-        export(base, args.output_dir / "05_dataset_base.csv")
+        export(base, args.output_dir / "05_dataset_base.csv",
+               (args.output_dir / "05_dataset_base_pset3.csv", legacy_width))
         if connection:
             base.write.format("net.snowflake.spark.snowflake").options(**connection).option(
                 "dbtable", "OBT_PLAYER_VALUATION").option("usestagingtable", "on").mode("overwrite").save()

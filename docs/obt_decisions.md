@@ -48,7 +48,9 @@ Los 40 insumos permiten reproducir las 36 derivadas que usaban Gold directamente
 
 ## Contrato de intercambio e integración
 
-Kestra entrega `05_dataset_base.csv` de 175 columnas, su diccionario con cobertura por corrida y el CSV 04 de 14 columnas. Los CSV usan UTF-8, fechas ISO, importes en euros y celdas vacías para NULL. Cada observación ocupa una línea física. Las fechas e importes futuros, el estado de etiqueta y la madurez se conservan para auditoría.
+Kestra entrega `05_dataset_base.csv` de 175 columnas, `05_dataset_base_pset3.csv` con las primeras 135 y un diccionario para cada versión. El CSV 04 conserva 14 columnas. Los CSV usan UTF-8, fechas ISO, importes en euros y celdas vacías para NULL. Cada observación ocupa una línea física. Las fechas e importes futuros, el estado de etiqueta y la madurez se conservan para auditoría.
+
+Para el PSet 3 original, usa la salida `dataset_base_pset3` en `data/processed/05_dataset_base.csv` y `diccionario_base_pset3` en `outputs/csvs/05_diccionario_columnas.csv`. La depuración original consulta `data/gold/fact_match_event.csv` para su auditoría. La ingeniería original usa `fact_player_valuation.csv`, `fact_player_match.csv`, `dim_competition.csv` y `dim_club.csv` del mismo snapshot.
 
 La adaptación en el PSet 3 debe coordinarse con ciencia de datos. El [validador de integración](../spark/validate_pset3_integration.py) demuestra la proyección con las definiciones originales y sirve como referencia para los cambios en 06 y 07.
 

@@ -1,0 +1,49 @@
+{
+  "execution": "4nhCxukh3NZ6ZdziQiNPq0",
+  "state": "SUCCESS",
+  "legacy_columns": 135,
+  "expanded_columns": 175,
+  "target_matches_prior_export_bytes": true,
+  "legacy_matches_prior_export_bytes": true,
+  "consumer_06_rows": 655605,
+  "pset3_reference_commit": "1c01a55913b23eaf12186acb6630589a521b85eb",
+  "stage_comparisons": {
+    "05": {
+      "rows": 655694,
+      "columns": 135,
+      "rows_with_differences": 0
+    },
+    "06": {
+      "rows": 655605,
+      "columns": 135,
+      "rows_with_differences": 0
+    },
+    "07": {
+      "rows": 655605,
+      "columns": 243,
+      "rows_with_differences": 0,
+      "max_volatility_error": 4.8584400391682436e-14
+    },
+    "08": {
+      "rows": 655605,
+      "columns": 68,
+      "rows_with_differences": 0
+    }
+  },
+  "csv_comparisons": {
+    "04": {
+      "columns": 14,
+      "common_keys": 655694,
+      "actual_only": 0,
+      "reference_only": 0,
+      "rows_with_differences": 0
+    },
+    "05_pset3": {
+      "columns": 135,
+      "common_keys": 655694,
+      "actual_only": 0,
+      "reference_only": 0,
+      "rows_with_differences": 0
+    }
+  }
+}

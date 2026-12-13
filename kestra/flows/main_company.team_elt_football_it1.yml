@@ -80,6 +80,12 @@ outputs:
   - id: diccionario_base
     type: FILE
     value: '{{ outputs.spark_build_obt.outputFiles["05_diccionario_columnas.csv"] }}'
+  - id: dataset_base_pset3
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["05_dataset_base_pset3.csv"] }}'
+  - id: diccionario_base_pset3
+    type: FILE
+    value: '{{ outputs.spark_build_obt.outputFiles["05_diccionario_columnas_pset3.csv"] }}'
 
 tasks:
   - id: validate_backfill_range
@@ -583,10 +589,14 @@ tasks:
         role: "{{ envs.snowflake_role }}"
         warehouse: "{{ envs.snowflake_warehouse }}"
         sql: |
-          CREATE OR REPLACE TABLE
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
-          LIKE
-          {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
+          EXECUTE IMMEDIATE $$
+          BEGIN
+            CREATE OR REPLACE TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
+              LIKE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }};
+            ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_LOAD_{{ execution.id }}
+              SET COMMENT = 'refresh {{ execution.id }}';
+          END;
+          $$
 
       - id: load_snapshot
         type: io.kestra.plugin.jdbc.snowflake.Query
@@ -617,6 +627,7 @@ tasks:
           )
 
           ON_ERROR = ABORT_STATEMENT
+          FORCE = FALSE
 
       - id: select_candidate
         type: io.kestra.plugin.core.output.OutputValues
@@ -643,7 +654,14 @@ tasks:
             role: "{{ envs.snowflake_role }}"
             warehouse: "{{ envs.snowflake_warehouse }}"
             sql: |
-              CREATE OR REPLACE TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_MERGED_{{ execution.id }} LIKE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
+              EXECUTE IMMEDIATE $$
+              BEGIN
+                CREATE OR REPLACE TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_MERGED_{{ execution.id }}
+                  LIKE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }};
+                ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_MERGED_{{ execution.id }}
+                  SET COMMENT = 'refresh {{ execution.id }}';
+              END;
+              $$
 
           - id: replace_date_range
             type: io.kestra.plugin.jdbc.snowflake.Query
@@ -674,16 +692,26 @@ tasks:
           EXECUTE IMMEDIATE $$
           DECLARE
             published INTEGER;
+            live_created TIMESTAMP_LTZ;
+            candidate_created TIMESTAMP_LTZ;
+            invalid_candidate EXCEPTION (-20001, 'Snapshot candidate is missing, already exchanged, or older than the live table.');
           BEGIN
-            SELECT COUNT(*) INTO :published
+            SELECT
+              COALESCE(COUNT_IF(TABLE_NAME = UPPER('{{ taskrun.value }}') AND COMMENT = 'refresh {{ execution.id }}'), 0),
+              MAX(IFF(TABLE_NAME = UPPER('{{ taskrun.value }}'), CREATED, NULL)),
+              MAX(IFF(TABLE_NAME = UPPER('{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }}')
+                      AND COMMENT = 'refresh {{ execution.id }}', CREATED, NULL))
+            INTO :published, :live_created, :candidate_created
             FROM {{ envs.snowflake_database }}.INFORMATION_SCHEMA.TABLES
             WHERE TABLE_SCHEMA = UPPER('{{ envs.snowflake_bronze_schema }}')
-              AND TABLE_NAME = UPPER('{{ taskrun.value }}')
-              AND COMMENT = 'refresh {{ execution.id }}';
+              AND TABLE_NAME IN (UPPER('{{ taskrun.value }}'),
+                                 UPPER('{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }}'));
             IF (published = 0) THEN
-            ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }}
-                SET COMMENT = 'refresh {{ execution.id }}';
-            ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }} SWAP WITH {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }};
+              IF (candidate_created IS NULL OR live_created IS NULL OR candidate_created < live_created) THEN
+                RAISE invalid_candidate;
+              END IF;
+              ALTER TABLE {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}
+                SWAP WITH {{ envs.snowflake_database }}.{{ envs.snowflake_bronze_schema }}.{{ taskrun.value }}_{{ outputs.select_candidate[taskrun.value].values.kind }}_{{ execution.id }};
             END IF;
           END;
           $$
@@ -802,6 +830,8 @@ tasks:
       - 04_dataset_objetivo.csv
       - 05_dataset_base.csv
       - 05_diccionario_columnas.csv
+      - 05_dataset_base_pset3.csv
+      - 05_diccionario_columnas_pset3.csv
     commands:
       - sh /workspace/project/spark/submit-obt.sh
 

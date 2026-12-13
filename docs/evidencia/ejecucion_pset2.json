@@ -1,0 +1,38 @@
+{
+  "execution": "4nhCxukh3NZ6ZdziQiNPq0",
+  "state": "SUCCESS",
+  "revision": 4,
+  "start": "2026-12-13T00:15:10.652832Z",
+  "finish": "2026-12-13T00:29:16.340144Z",
+  "spark_application": "app-20261213002227-0005",
+  "spark_worker": "worker-20261212231226-spark-32995",
+  "checks": {
+    "dbt_build_silver": "PASS=97 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=97",
+    "dbt_build_gold": "PASS=69 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=69",
+    "spark_build_obt": [
+      "04 target: 655694 rows",
+      "A player profile: 655694 rows",
+      "B valuation history: 655694 rows",
+      "C matches: 655694 rows",
+      "D events: 655694 rows",
+      "E transfers: 655694 rows",
+      "F competition: 655694 rows",
+      "F club valuations: 655694 rows",
+      "F league valuations: 655694 rows",
+      "F club games: 655694 rows",
+      "F matches for current club: 655694 rows",
+      "F competition games: 655694 rows",
+      "F club coverage: 655694 rows",
+      "F club arrivals: 655694 rows",
+      "F club departures: 655694 rows",
+      "05 unique player/date keys: 655694 rows"
+    ]
+  },
+  "outputs": [
+    "dataset_base",
+    "dataset_objetivo",
+    "diccionario_base",
+    "dataset_base_pset3",
+    "diccionario_base_pset3"
+  ]
+}

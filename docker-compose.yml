@@ -8,6 +8,11 @@ services:
       - POSTGRES_DB=${K_POSTGRES_DB:-${POSTGRES_DB:-kestra}}
       - POSTGRES_USER=${K_POSTGRES_USER:-${POSTGRES_USER:-kestra}}
       - POSTGRES_PASSWORD=${K_POSTGRES_PASSWORD:-${POSTGRES_PASSWORD}}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   spark:
     image: lab-integrador-kestra:1.3.37
@@ -95,7 +100,7 @@ services:
       - ./:/workspace/project:ro
     depends_on:
       kestra-db:
-        condition: service_started
+        condition: service_healthy
       spark:
         condition: service_healthy
 

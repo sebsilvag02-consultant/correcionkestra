@@ -1,0 +1,250 @@
+{
+  "recoverable": {
+    "execution": "6X6MHWkilmHmWLBiLmKT3v",
+    "state": "SUCCESS",
+    "tasks": {
+      "create_scratch": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "create_live": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "seed_live": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "prepare_load": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "seed_load": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "prepare_merged": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "replace_interval": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "repeat_interval": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "publish_with_failure": {
+        "state": "SUCCESS",
+        "attempts": [
+          "FAILED",
+          "SUCCESS"
+        ]
+      },
+      "repeat_publication": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_published": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_displaced": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_stale_execution": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "drop_scratch": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      }
+    },
+    "logs": [
+      {
+        "task": "publish_with_failure",
+        "attempt_number": 0,
+        "message": "Uncaught exception of type 'RESPONSE_LOST' on line 25 at position 4 : Simulated failure after the committed SWAP."
+      }
+    ]
+  },
+  "stale": {
+    "execution": "3I7PcadqEx4dEw9SZZYFTP",
+    "state": "FAILED",
+    "tasks": {
+      "create_scratch": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "create_live": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "seed_live": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "prepare_load": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "seed_load": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "prepare_merged": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "replace_interval": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "repeat_interval": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "publish_with_failure": {
+        "state": "SUCCESS",
+        "attempts": [
+          "FAILED",
+          "SUCCESS"
+        ]
+      },
+      "repeat_publication": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_published": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_displaced": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_stale_execution": {
+        "state": "FAILED",
+        "attempts": [
+          "FAILED"
+        ]
+      },
+      "publish_later_snapshot": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "attempt_stale_publication": {
+        "state": "FAILED",
+        "attempts": [
+          "FAILED",
+          "FAILED",
+          "FAILED"
+        ]
+      },
+      "log_flow_failure": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_later_snapshot": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "verify_later_rows": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      },
+      "drop_failed_scratch": {
+        "state": "SUCCESS",
+        "attempts": [
+          "SUCCESS"
+        ]
+      }
+    },
+    "logs": [
+      {
+        "task": "publish_with_failure",
+        "attempt_number": 0,
+        "message": "Uncaught exception of type 'RESPONSE_LOST' on line 25 at position 4 : Simulated failure after the committed SWAP."
+      },
+      {
+        "task": "attempt_stale_publication",
+        "attempt_number": 0,
+        "message": "Uncaught exception of type 'INVALID_CANDIDATE' on line 20 at position 6 : Snapshot candidate is missing, already exchanged, or older than the live table."
+      },
+      {
+        "task": "attempt_stale_publication",
+        "attempt_number": 1,
+        "message": "Uncaught exception of type 'INVALID_CANDIDATE' on line 20 at position 6 : Snapshot candidate is missing, already exchanged, or older than the live table."
+      },
+      {
+        "task": "attempt_stale_publication",
+        "attempt_number": 2,
+        "message": "Uncaught exception of type 'INVALID_CANDIDATE' on line 20 at position 6 : Snapshot candidate is missing, already exchanged, or older than the live table."
+      },
+      {
+        "task": "log_flow_failure",
+        "attempt_number": 0,
+        "message": "Football ELT pipeline failed."
+      }
+    ]
+  }
+}

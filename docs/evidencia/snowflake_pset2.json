@@ -1,0 +1,28 @@
+{
+  "execution": "4nhCxukh3NZ6ZdziQiNPq0",
+  "bronze_snapshots": [
+    "APPEARANCES",
+    "CLUBS",
+    "CLUB_GAMES",
+    "COMPETITIONS",
+    "COUNTRIES",
+    "GAMES",
+    "GAME_EVENTS",
+    "GAME_LINEUPS",
+    "NATIONAL_TEAMS",
+    "PLAYERS",
+    "PLAYER_VALUATIONS",
+    "TRANSFERS"
+  ],
+  "obt_player_valuation": {
+    "row_count": 655694,
+    "unique_keys": 655694,
+    "players": 41494,
+    "min_date": "2000-01-20",
+    "max_date": "2026-06-12",
+    "mature": 482988,
+    "provisional": 18510,
+    "unknown": 154196,
+    "columns": 175
+  }
+}
